@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QR Üretici</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      margin: 0;
+      background: #f5f7fb;
+      color: #111;
+    }
+    .wrap {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.08);
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0 0 12px;
+      text-align: center;
+    }
+    label { display:block; font-size: 13px; margin: 12px 0 6px; color:#333; }
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #d7dbe7;
+      border-radius: 12px;
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus { border-color: #7aa7ff; box-shadow: 0 0 0 3px rgba(122,167,255,0.25); }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    button {
+      width: 100%;
+      margin-top: 14px;
+      padding: 12px;
+      border: 0;
+      border-radius: 14px;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:active { transform: translateY(1px); }
+    .qrbox {
+      margin-top: 14px;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      background: #fff;
+      border-radius: 16px;
+      border: 1px dashed #d7dbe7;
+      min-height: 260px;
+    }
+    .meta {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #444;
+      word-break: break-all;
+      line-height: 1.35;
+    }
+    .hint {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #666;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: #eef4ff;
+      color: #1a73e8;
+      font-weight: 600;
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>QR Üretici <span class="pill">epoch saniye</span></h1>
+
+      <label>Sabit kısım (noktalı virgüle kadar)</label>
+      <input id="prefix" value="GP4412294;" />
+
+      <div class="row">
+        <div>
+          <label>Epoch saniye (otomatik)</label>
+          <input id="epoch" value="" readonly />
+        </div>
+        <div>
+          <label>Son üretilen payload</label>
+          <input id="payload" value="" readonly />
+        </div>
+      </div>
+
+      <button id="btn">QR Oluştur</button>
+
+      <div class="qrbox">
+        <div id="qrcode"></div>
+      </div>
+
+      <div class="meta" id="meta"></div>
+      <div class="hint">
+        Not: Cihaz saatini kullanır. Sistem saatin yanlışsa QR da “yanlış zamanda yaşıyormuş” gibi olur. 🙂
+      </div>
+    </div>
+  </div>
+
+  <!-- QRCode.js (client-side) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+  <script>
+    const prefixEl  = document.getElementById("prefix");
+    const epochEl   = document.getElementById("epoch");
+    const payloadEl = document.getElementById("payload");
+    const metaEl    = document.getElementById("meta");
+    const qrHost    = document.getElementById("qrcode");
+    const btn       = document.getElementById("btn");
+
+    let qr = null;
+
+    function nowEpochSeconds() {
+      // JS millisecond -> epoch seconds (integer)
+      return Math.floor(Date.now() / 1000);
+    }
+
+    function normalizePrefix(s) {
+      // Kullanıcı yanlışlıkla ';' koymazsa ekleyelim, koyarsa aynen bırakalım.
+      const trimmed = (s ?? "").trim();
+      if (!trimmed) return "GP4412294;";
+      return trimmed.endsWith(";") ? trimmed : (trimmed + ";");
+    }
+
+    function renderQR(text) {
+      // Mevcut QR'ı temizle
+      qrHost.innerHTML = "";
+      qr = new QRCode(qrHost, {
+        text,
+        width: 220,
+        height: 220,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    function generate() {
+      const prefix = normalizePrefix(prefixEl.value);
+      const epoch  = nowEpochSeconds();
+      const payload = prefix + String(epoch);
+
+      epochEl.value   = String(epoch);
+      payloadEl.value = payload;
+
+      // İnsan gözü seviyor diye bir de tarih yazalım:
+      const localTime = new Date(epoch * 1000).toLocaleString("tr-TR");
+      metaEl.textContent = `Payload: ${payload} | Yerel saat: ${localTime}`;
+
+      renderQR(payload);
+    }
+
+    // İlk açılışta bir QR üretelim
+    generate();
+
+    // Butona basınca yeniden üret
+    btn.addEventListener("click", generate);
+
+    // İstersen prefix değişince de QR güncellensin:
+    prefixEl.addEventListener("change", generate);
+  </script>
+</body>
+</html>
